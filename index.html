@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حماية من الإعلانات</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0f0f0f;
+    color: #fff;
+    font-family: Arial;
+    text-align: center;
+}
+
+/* شريط علوي */
+.topbar {
+    background: #111;
+    padding: 10px;
+    font-size: 14px;
+    border-bottom: 1px solid #333;
+}
+
+/* إطار الموقع */
+iframe {
+    width: 100%;
+    height: calc(100vh - 40px);
+    border: none;
+}
+
+/* رسالة حجب */
+.block-msg {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.7);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #0f0;
+    z-index: 9999;
+}
+</style>
+
+</head>
+<body>
+
+<div class="topbar">
+🔒 تم تفعيل مانع الإعلانات والنوافذ المنبثقة
+</div>
+
+<iframe id="frame" src="https://krmzi.org/" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
+
+<div class="block-msg" id="msg">جاهز</div>
+
+<script>
+// عرض رسالة
+function showMsg(text){
+    let msg = document.getElementById("msg");
+    msg.innerText = text;
+    msg.style.display = "block";
+    setTimeout(()=> msg.style.display="none", 2000);
+}
+
+// 🔥 1. منع النوافذ المنبثقة
+window.open = function () {
+    showMsg("🚫 تم حجب نافذة منبثقة");
+    return null;
+};
+
+// 🔥 2. منع redirect
+const blockedWords = ["ads", "pop", "redirect", "doubleclick", "banner"];
+
+const originalAssign = window.location.assign;
+window.location.assign = function(url){
+    if(blockedWords.some(w => url.includes(w))){
+        showMsg("🚫 تم حجب تحويل");
+        return;
+    }
+    originalAssign.call(window.location, url);
+};
+
+const originalReplace = window.location.replace;
+window.location.replace = function(url){
+    if(blockedWords.some(w => url.includes(w))){
+        showMsg("🚫 تم حجب تحويل");
+        return;
+    }
+    originalReplace.call(window.location, url);
+};
+
+// 🔥 3. منع فتح روابط مشبوهة عند الضغط
+document.addEventListener("click", function(e){
+    let target = e.target.closest("a");
+    if(target){
+        let link = target.href;
+        if(blockedWords.some(w => link.includes(w))){
+            e.preventDefault();
+            showMsg("🚫 تم حجب رابط إعلاني");
+        }
+    }
+});
+
+// 🔥 4. حذف عناصر الإعلانات (في الصفحة نفسها)
+setInterval(()=>{
+    let ads = document.querySelectorAll(
+        "iframe[src*='ads'], iframe[src*='pop'], .ads, .popup, .banner, [id*='ad'], [class*='ad']"
+    );
+
+    ads.forEach(el=>{
+        el.remove();
+    });
+}, 1500);
+
+// 🔥 5. منع الإشعارات
+if(window.Notification){
+    Notification.requestPermission = () => Promise.resolve("denied");
+}
+
+// 🔥 6. منع الخروج التلقائي (beforeunload tricks)
+window.onbeforeunload = null;
+
+// 🔥 7. إيقاف أي سكربت يحاول يفتح نوافذ بعد تحميل الصفحة
+setInterval(()=>{
+    window.open = function(){
+        showMsg("🚫 محاولة منبثقة مرفوضة");
+        return null;
+    };
+}, 2000);
+
+</script>
+
+</body>
+</html>
